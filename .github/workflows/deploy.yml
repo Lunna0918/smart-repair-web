@@ -1,0 +1,46 @@
+name: Deploy smart-repair static site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download packaged static site
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 --retry-delay 2 -o site.zip \
+            "https://aka.doubaocdn.com/s/x4Q4VGQpqV"
+          mkdir -p public
+          unzip -q site.zip -d public
+          touch public/.nojekyll
+          printf 'lujunna04.us.ci\n' > public/CNAME
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
